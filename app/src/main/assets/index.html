@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>မုန့်လက်ကား Pro</title>
+<style>
+body{font-family:sans-serif;background:#f1f5f3;margin:0;color:#18352b}
+header{background:#145c43;color:white;padding:20px;font-size:22px}
+main{padding:15px}
+.card{background:white;padding:15px;margin:12px 0;border-radius:12px}
+input,select{width:100%;padding:12px;margin:6px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+button{background:#087b55;color:white;border:0;padding:12px;border-radius:8px;margin:4px}
+nav{display:flex;flex-wrap:wrap;background:white}
+nav button{flex:1}
+.item{padding:10px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+<header>မုန့်လက်ကား Pro</header>
+<nav>
+<button onclick="show('home')">ပင်မ</button>
+<button onclick="show('products')">ကုန်ပစ္စည်း</button>
+<button onclick="show('buy')">ကုန်ဝယ်</button>
+<button onclick="show('sell')">အရောင်း</button>
+<button onclick="show('report')">စာရင်းချုပ်</button>
+</nav>
+<main id="app"></main>
+<script>
+let products=JSON.parse(localStorage.getItem('products')||'[]');
+let records=JSON.parse(localStorage.getItem('records')||'[]');
+function save(){localStorage.setItem('products',JSON.stringify(products));localStorage.setItem('records',JSON.stringify(records))}
+function show(page){
+let a=document.getElementById('app');
+if(page==='home'){
+a.innerHTML='<div class="card"><h2>မုန့်လက်ကား စနစ်မှ ကြိုဆိုပါတယ်</h2><p>ကုန်ပစ္စည်း '+products.length+' မျိုး</p><p>လက်ကျန်စုစုပေါင်း '+products.reduce((s,p)=>s+p.stock,0)+' ခု</p></div>';
+}
+if(page==='products'){
+a.innerHTML=`<div class="card"><h3>ကုန်ပစ္စည်းအသစ်</h3>
+<input id="name" placeholder="ပစ္စည်းအမည်">
+<input id="carton" type="number" placeholder="တစ်ဖာတွင် အရေအတွက်">
+<input id="card" type="number" placeholder="တစ်ကတ်တွင် အရေအတွက်">
+<input id="buyprice" type="number" placeholder="ဝယ်ဈေး တစ်ခု">
+<input id="sellprice" type="number" placeholder="ရောင်းဈေး တစ်ခု">
+<button onclick="add()">သိမ်းမည်</button></div>
+<div class="card"><h3>ပစ္စည်းစာရင်း</h3>${products.map(p=>`<div class="item">${p.name} — လက်ကျန် ${p.stock} ခု</div>`).join('')}</div>`;
+}
+if(page==='buy'||page==='sell'){
+a.innerHTML=`<div class="card"><h3>${page==='buy'?'ကုန်ဝယ်စာရင်း':'အရောင်းစာရင်း'}</h3>
+<select id="product">${products.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select>
+<select id="unit"><option value="1">တစ်ခု</option><option value="card">တစ်ကတ်</option><option value="carton">တစ်ဖာ</option></select>
+<input id="qty" type="number" placeholder="အရေအတွက်">
+<input id="price" type="number" placeholder="တစ်ယူနစ်ဈေး">
+<input id="customer" placeholder="ဆိုင် / ပေးသွင်းသူ">
+<button onclick="transact('${page}')">စာရင်းသိမ်းမည်</button></div>`;
+}
+if(page==='report'){
+a.innerHTML='<div class="card"><h3>စာရင်းချုပ်</h3><p>ကုန်ပစ္စည်း '+products.length+' မျိုး</p><p>မှတ်တမ်း '+records.length+' ခု</p><button onclick="backup()">Backup ထုတ်ရန်</button></div>';
+}
+}
+function add(){
+let n=document.getElementById('name').value.trim();
+if(!n)return alert('ပစ္စည်းအမည်ထည့်ပါ');
+products.push({name:n,carton:+carton.value||1,card:+card.value||1,buy:+buyprice.value||0,sell:+sellprice.value||0,stock:0});
+save();show('products');
+}
+function transact(type){
+if(!products.length)return alert('ပစ္စည်းအရင်ထည့်ပါ');
+let p=products[+product.value],q=+qty.value,u=unit.value;
+if(q<=0)return alert('အရေအတွက်ထည့်ပါ');
+let count=q*(u==='carton'?p.carton:u==='card'?p.card:1);
+if(type==='sell'&&p.stock<count)return alert('လက်ကျန်မလုံလောက်ပါ');
+p.stock+=type==='buy'?count:-count;
+records.push({type:type,name:p.name,quantity:count,price:+price.value||0,customer:customer.value,date:new Date().toISOString()});
+save();alert('စာရင်းသိမ်းပြီးပါပြီ');show('home');
+}
+function backup(){
+let b=new Blob([JSON.stringify({products,records})],{type:'application/json'});
+let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();
+}
+show('home');
+</script>
+</body>
+</html>
